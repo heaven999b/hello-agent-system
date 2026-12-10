@@ -516,6 +516,17 @@ This lesson's `os_sandbox=True` uses the same kind of mechanism but only does "d
 | Polling memory usage | cgroup `memory.max` enforced by the kernel |
 | Deny all network | network namespace + egress proxy + domain allowlist + audit log |
 
+### 5.6 A hosted sandbox service, hands-on: Floo (optional)
+
+Section 1.9's last row is the one option this lesson does not build: a hosted sandbox service. [`floo_compare.py`](floo_compare.py) runs the same `print(sum(range(10)))` as the demo on [Floo](https://getfloo.com), a hosted service whose sandboxes run code in a microVM, next to the hand-written process-level sandbox in `sandbox.py`. Like `sdk_compare.py`, it is optional and offline-safe: without the package or an API key it prints one line and skips, so the offline tests never need either.
+
+```bash
+pip install floo-sandbox
+FLOO_API_KEY=... .venv/bin/python lessons/19_mcp_and_sandbox/floo_compare.py
+```
+
+Two lines carry this lesson's principles into the hosted version: `block_network=True` is "no network by default", and passing no `env` is "no secrets inside the sandbox" — the `FLOO_API_KEY` stays in your local process and never enters the sandbox. What changes is the isolation boundary and the bill: the code no longer runs as your user (it cannot read `~/.ssh`), but it runs on a third party's machine, so this is the right layer only when the data is allowed to leave, exactly as 1.9 says. Floo also exposes its platform (hosting, Postgres, scheduled jobs, storage) through a remote MCP server at `https://api.getfloo.com/mcp`, which is the Streamable HTTP + OAuth shape from 5.2; see the [Floo MCP docs](https://getfloo.com/docs/guides/mcp).
+
 ## 6. Common pitfalls and anti-patterns
 
 1. **`print()` debugging in a stdio server**: stdout is the protocol channel; one debug line and the client fails to parse. Log to stderr, always.
