@@ -514,6 +514,17 @@ Anthropic 在 [2025 年 10 月的文章](https://www.anthropic.com/engineering/c
 | 轮询内存占用 | cgroup `memory.max` 由内核强制执行 |
 | 全部禁网 | network namespace + 出口代理 + 域名白名单 + 审计日志 |
 
+### 5.6 动手试一个托管沙箱服务：Floo（可选）
+
+1.9 节的最后一行是本课没有亲手实现的那一档：托管沙箱服务。[`floo_compare.py`](floo_compare.py) 把 demo 里的同一段 `print(sum(range(10)))` 放到 [Floo](https://getfloo.com) 上运行：这是一个托管服务，沙箱在 microVM 里执行代码，正好和 `sandbox.py` 手写的进程级沙箱对照。和 `sdk_compare.py` 一样，它是可选的、离线安全的：没装包或没设置 API key 时只打印一行并跳过，离线测试永远不需要它们。
+
+```bash
+pip install floo-sandbox
+FLOO_API_KEY=... .venv/bin/python lessons/19_mcp_and_sandbox/floo_compare.py
+```
+
+有两行把本课的原则带进了托管版：`block_network=True` 是「默认没有网络」，不传 `env` 是「沙箱里没有密钥」——`FLOO_API_KEY` 只留在你的本机进程里，永远不进沙箱。变的是隔离边界和账单：代码不再以你的用户身份运行（读不到 `~/.ssh`），但它运行在第三方的机器上，所以只有数据允许出境时这一层才合适，正如 1.9 节所说。Floo 还通过远程 MCP 服务器 `https://api.getfloo.com/mcp` 暴露它的平台能力（托管、Postgres、定时任务、存储），正是 5.2 节的 Streamable HTTP + OAuth 形态；见 [Floo MCP 文档](https://getfloo.com/docs/guides/mcp)。
+
 ## 6. 常见坑与反模式
 
 1. **在 stdio 服务器里 `print()` 调试**：stdout 是协议通道，一行调试输出就能让客户端解析失败。日志一律写 stderr。
